@@ -1,0 +1,52 @@
+[workspace]
+members = ["xtask"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0-dev"
+edition = "2024"
+rust-version = "1.89"
+license = "GPL-3.0-only"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[package]
+name = "vanarelay"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+aes = "0.9"
+anyhow = "1"
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys"] }
+base64 = "0.23"
+cfb8 = "0.9"
+flate2 = "1"
+hex = "0.4"
+md-5 = "0.11"
+parking_lot = "0.12"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal", "io-util"] }
+toml = "1"
+toml_edit = "0.25"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+uuid = { version = "1", features = ["serde"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

@@ -1,0 +1,8 @@
+/target/
+/.mcdata/
+/generated/
+/vanarelay.toml*
+/server-icon.png
+/logs/
+.idea/
+*.log
