@@ -35,6 +35,7 @@ impl Events for Log {
 pub(crate) enum Action {
     Switch(String),
     Message(String),
+    Rich(crate::display::Nbt),
     Refresh,
     Consumed,
 }

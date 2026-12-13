@@ -76,7 +76,7 @@ Every player inherits the default group's grants. Assign extra groups by UUID. G
 
 | Command | Permission | Effect |
 | --- | --- | --- |
-| `/server [name]` | `vanarelay.server` | List servers or move to one |
+| `/server [name]` | `vanarelay.server` | List servers with player counts (click one to move there) or move to one |
 | `/glist` | `vanarelay.glist` | Show connected players and servers |
 | `/send <player\|all\|current> <server>` | `vanarelay.send` | Queue transfers for one player, everyone or the sender's server |
 | `/find <player>` | `vanarelay.find` | Show the current backend |

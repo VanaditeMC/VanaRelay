@@ -9,9 +9,17 @@ use uuid::Uuid;
 
 // Network NBT string component, encoded as Java modified UTF-8.
 pub fn text(s: &str) -> Vec<u8> {
-    let mut b = vec![8, 0, 0];
+    let mut b = vec![8];
+    mutf8(&mut b, s);
+    b
+}
+
+// A length-prefixed Java modified UTF-8 string, cut at the 65535 byte limit.
+fn mutf8(b: &mut Vec<u8>, s: &str) {
+    let start = b.len();
+    b.extend([0, 0]);
     for ch in s.chars() {
-        if b.len() > 65532 {
+        if b.len() - start > 65531 {
             break;
         }
         for &u in ch.encode_utf16(&mut [0; 2]).iter() {
@@ -23,9 +31,71 @@ pub fn text(s: &str) -> Vec<u8> {
             }
         }
     }
-    let len = (b.len() - 3) as u16;
-    b[1..3].copy_from_slice(&len.to_be_bytes());
-    b
+    let len = (b.len() - start - 2) as u16;
+    b[start..start + 2].copy_from_slice(&len.to_be_bytes());
+}
+
+/// A network NBT value, enough for structured text components.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Nbt {
+    Str(String),
+    Compound(Vec<(&'static str, Nbt)>),
+    /// A list of compounds.
+    List(Vec<Nbt>),
+}
+impl Nbt {
+    fn id(&self) -> u8 {
+        match self {
+            Nbt::Str(_) => 8,
+            Nbt::List(_) => 9,
+            Nbt::Compound(_) => 10,
+        }
+    }
+    fn payload(&self, b: &mut Vec<u8>) {
+        match self {
+            Nbt::Str(s) => mutf8(b, s),
+            Nbt::Compound(entries) => {
+                for (name, value) in entries {
+                    b.push(value.id());
+                    mutf8(b, name);
+                    value.payload(b);
+                }
+                b.push(0);
+            }
+            Nbt::List(items) => {
+                b.push(items.first().map_or(0, Nbt::id));
+                b.extend((items.len() as i32).to_be_bytes());
+                for item in items {
+                    item.payload(b);
+                }
+            }
+        }
+    }
+    /// Unnamed network NBT, as text components are sent.
+    pub fn encode(&self) -> Vec<u8> {
+        let mut b = vec![self.id()];
+        self.payload(&mut b);
+        b
+    }
+    /// The text of a component and its `extra` children, without styling.
+    pub fn plain(&self) -> String {
+        match self {
+            Nbt::Str(s) => s.clone(),
+            Nbt::List(items) => items.iter().map(Nbt::plain).collect(),
+            Nbt::Compound(entries) => entries
+                .iter()
+                .filter(|(k, _)| matches!(*k, "text" | "extra"))
+                .map(|(_, v)| v.plain())
+                .collect(),
+        }
+    }
+}
+
+/// A system chat message with a structured component.
+pub fn rich(component: &Nbt) -> Packet {
+    let mut b = component.encode();
+    b.push(0);
+    Packet::new(cb::SYSTEM_CHAT, b)
 }
 pub fn chat(s: &str) -> Packet {
     let mut b = text(s);
@@ -226,5 +296,30 @@ mod tests {
         assert_eq!(packets[3].body, [1, b'a', 1]);
         assert_eq!(text("😀")[2], 6);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod nbt_tests {
+    use super::*;
+
+    #[test]
+    fn components_encode_as_unnamed_network_nbt() {
+        let c = Nbt::Compound(vec![
+            ("text", Nbt::Str("a".into())),
+            ("extra", Nbt::List(vec![Nbt::Compound(vec![])])),
+        ]);
+        assert_eq!(
+            c.encode(),
+            [
+                &[10u8, 8, 0, 4][..],
+                b"text",
+                &[0, 1, b'a', 9, 0, 5],
+                b"extra",
+                &[10, 0, 0, 0, 1, 0, 0],
+            ]
+            .concat()
+        );
+        assert_eq!(text("é"), [8, 0, 2, 0xc3, 0xa9]);
     }
 }

@@ -1,5 +1,6 @@
 use crate::{
     config::Permissions,
+    display::Nbt,
     ids::{
         command_argument_type as arg, command_suggestion_type as suggest, play::clientbound as cb,
     },
@@ -19,6 +20,25 @@ const COMMANDS: [(&str, &[&str]); 7] = [
     ("vanarelay", &["action"]),
 ];
 
+fn styled(text: &str, color: &str, mut more: Vec<(&'static str, Nbt)>) -> Nbt {
+    let mut entries = vec![
+        ("text", Nbt::Str(text.into())),
+        ("color", Nbt::Str(color.into())),
+    ];
+    entries.append(&mut more);
+    Nbt::Compound(entries)
+}
+
+fn hover(text: &str) -> (&'static str, Nbt) {
+    (
+        "hover_event",
+        Nbt::Compound(vec![
+            ("action", Nbt::Str("show_text".into())),
+            ("value", Nbt::Str(text.into())),
+        ]),
+    )
+}
+
 fn permitted(c: &dyn Permissions, id: Uuid, name: &str) -> bool {
     let node = if name == "vanarelay" { "admin" } else { name };
     c.allows(id, &format!("vanarelay.{node}"))
@@ -27,6 +47,7 @@ fn permitted(c: &dyn Permissions, id: Uuid, name: &str) -> bool {
 pub enum Response {
     Switch(String),
     Text(String),
+    Rich(crate::display::Nbt),
 }
 
 impl Proxy {
@@ -51,10 +72,7 @@ impl Proxy {
         };
         let rest = &words[1..];
         let result = match (cmd, rest) {
-            ("server", []) => format!(
-                "Current: {here}. Servers: {}",
-                c.servers.keys().cloned().collect::<Vec<_>>().join(", ")
-            ),
+            ("server", []) => return Some(Response::Rich(self.server_list(here))),
             ("server", [dest]) if c.servers.contains_key(*dest) => {
                 return Some(Response::Switch(dest.to_string()));
             }
@@ -132,6 +150,47 @@ impl Proxy {
             _ => return usage(),
         };
         Some(Response::Text(result))
+    }
+
+    /// The backends with their player counts; the others switch to on click.
+    fn server_list(&self, here: &str) -> Nbt {
+        let c = self.config();
+        let players = self.players.lock();
+        let mut extra = Vec::new();
+        for (i, name) in c.servers.keys().enumerate() {
+            if i > 0 {
+                extra.push(styled(", ", "gray", vec![]));
+            }
+            let online = players.values().filter(|p| p.server == *name).count();
+            let label = format!("{name} ({online})");
+            extra.push(if name == here {
+                styled(
+                    &label,
+                    "green",
+                    vec![hover(&format!("You are connected to {name}"))],
+                )
+            } else {
+                styled(
+                    &label,
+                    "aqua",
+                    vec![
+                        hover(&format!("Click to connect to {name}")),
+                        (
+                            "click_event",
+                            Nbt::Compound(vec![
+                                ("action", Nbt::Str("run_command".into())),
+                                ("command", Nbt::Str(format!("/server {name}"))),
+                            ]),
+                        ),
+                    ],
+                )
+            });
+        }
+        Nbt::Compound(vec![
+            ("text", Nbt::Str(format!("Connected to {here}. Servers: "))),
+            ("color", Nbt::Str("gold".into())),
+            ("extra", Nbt::List(extra)),
+        ])
     }
 
     pub fn suggestions(&self, id: Uuid, p: &Packet) -> Result<Option<Packet>> {
@@ -280,7 +339,6 @@ mod tests {
             ("glist", "Online (2)"),
             ("vanarelay version", "VanaRelay"),
             ("vanarelay info", "2 players"),
-            ("server", "game"),
             ("send Steve game", "Queued 1"),
             ("send current game", "Queued 2"),
             ("send all game", "Queued 2"),
@@ -292,6 +350,17 @@ mod tests {
             };
             assert!(text.contains(expected), "{command} returned {text}");
         }
+        let Some(Response::Rich(list)) = proxy.command(admin.id, "lobby", "server") else {
+            panic!("server")
+        };
+        assert_eq!(
+            list.plain(),
+            "Connected to lobby. Servers: game (0), lobby (2)"
+        );
+        let bytes = list.encode();
+        let has = |needle: &[u8]| bytes.windows(needle.len()).any(|w| w == needle);
+        assert!(has(b"run_command") && has(b"/server game") && has(b"Click to connect to game"));
+        assert!(!has(b"/server lobby"), "no click on the current server");
         for (queue, count) in [(&mut a, 2), (&mut g, 3)] {
             for _ in 0..count {
                 assert!(matches!(queue.try_recv()?,Action::Switch(s) if s=="game"));

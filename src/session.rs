@@ -442,6 +442,7 @@ impl Session<'_> {
                     }
                 }
                 Action::Message(msg) => client.relay(&display::chat(&msg)).await?,
+                Action::Rich(component) => client.relay(&display::rich(&component)).await?,
                 Action::Consumed => {}
                 Action::Refresh => client.send(pc::COMMANDS, &self.commands()).await?,
             }
@@ -462,6 +463,7 @@ impl Session<'_> {
                     return Ok(Some(match reply {
                         Response::Switch(dest) => Action::Switch(dest),
                         Response::Text(msg) => Action::Message(msg),
+                        Response::Rich(component) => Action::Rich(component),
                     }));
                 }
             }

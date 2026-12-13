@@ -237,6 +237,31 @@ async fn switch_kick_and_crash() -> Result<()> {
             .await?;
         let denied = expect(&mut client, pc::SYSTEM_CHAT).await?;
         assert!(denied.body.windows(6).any(|s| s == b"denied"));
+        // The server list is clickable; the current backend is listed without a click target.
+        client
+            .send(ps::CHAT_COMMAND, Vec::new().string("server"))
+            .await?;
+        let list = expect(&mut client, pc::SYSTEM_CHAT).await?;
+        let has = |body: &[u8], needle: &[u8]| body.windows(needle.len()).any(|w| w == needle);
+        for needle in [
+            &b"/server game"[..],
+            b"run_command",
+            b"show_text",
+            b"lobby (1)",
+            b"game (0)",
+        ] {
+            assert!(
+                has(&list.body, needle),
+                "{}",
+                String::from_utf8_lossy(needle)
+            );
+        }
+        assert!(!has(&list.body, b"/server lobby"));
+        client
+            .send(ps::CHAT_COMMAND, Vec::new().string("glist"))
+            .await?;
+        let online = expect(&mut client, pc::SYSTEM_CHAT).await?;
+        assert!(has(&online.body, b"Online (1)"));
         client
             .send(ps::CHAT_COMMAND, Vec::new().string("tp Alex"))
             .await?;
