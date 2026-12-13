@@ -1,12 +1,12 @@
 # Identity forwarding
 
-VanaRelay speaks Velocity Modern Forwarding v1 (MODERN_DEFAULT). No VanaRelay extension is defined. The integration suite uses fake servers while the Vanadite receiver is pending.
+VanaRelay speaks Velocity Modern Forwarding v1 (MODERN_DEFAULT). The integration suite uses simulated backends. Local interoperability checks also cover the Vanadite receiver.
 
 ## Operator contract
 
 Keep `online_mode = true` on VanaRelay. Start it once to create `vanarelay.toml`. Copy the exact `forwarding_secret` text to each backend using a private channel. When `VANARELAY_SECRET` is set, its value takes precedence over the file. The default is 32 random bytes represented by 64 hex characters. Use those characters as UTF-8 bytes without hex decoding or a trailing newline.
 
-The expected Vanadite configuration is shown below. This is a proposed server-side setting. Do not expose an offline backend to the public internet.
+Use the following settings on Vanadite. Keep the offline backend private.
 
 ```toml
 [server]
@@ -40,4 +40,4 @@ Strings contain a VarInt byte length followed by UTF-8. The transaction ID, pres
 
 ## Verification
 
-Run `cargo test --test network` and `cargo test --lib backend::tests`. The fake receiver checks the MAC, negotiated version, IP, UUID, name and property count. Separate tests cover signed properties, tampering and invalid offers. Once Vanadite implements the receiver, run two private instances with distinct addresses, repeat login and switching, and verify rejection with a different secret and with a direct unsigned client. A real Vanadite run is still outstanding.
+Run `cargo test --test network` and `cargo test --lib backend::tests`. The fake receiver checks the MAC, negotiated version, IP, UUID, name and property count. Separate tests cover signed properties, tampering and invalid offers. Manual checks with two private Vanadite instances cover login, switching, rejection of a mismatched secret and direct unsigned login rejection. See [Compatibility](../COMPATIBILITY.md) for client coverage.

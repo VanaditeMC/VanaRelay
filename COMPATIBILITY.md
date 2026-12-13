@@ -2,18 +2,21 @@
 
 Target: Minecraft Java Edition 26.4, protocol 778. Local verification on 2026-12-12 used Windows x86-64, Rust stable 1.100.1, Rust 1.89.0 and JDK 25.
 
+On 2026-12-13, formatting, Clippy with warnings denied and all 16 workspace tests passed on Windows using the cached protocol data. The live client checked login and reconnect on a single backend.
+
 🟢 Tested in the stated scope · 🟡 Partial or awaiting external validation · 🔴 Known limitation · ⚪ Not implemented
 
 | Status | Scope | Evidence and limits |
 | --- | --- | --- |
 | 🟢 | Official data extraction | Ran the bundled 26.4 generator after checking the pinned SHA-1. Generated files stay local. |
 | 🟢 | X25519, HKDF-SHA256 and AES-CFB8 | Reference transcript, invalid proofs and a simulated encrypted TCP exchange with a local verifier and zlib. |
-| 🟡 | Authenticated retail client | HTTPS hasJoined is wired in. A valid live Mojang session and retail client have not been tested. |
+| 🟡 | Authenticated client | Two Fabric 26.4 logins through online-mode VanaRelay to a local Vanadite Survival server succeeded on Windows on 2026-12-13. A stock client and authenticated server switching still need verification. |
 | 🟢 | Modern Forwarding v1 on simulated backends | Verified HMAC, higher offers, signed properties, IP, UUID, tampering and missing queries. |
-| 🟡 | Vanadite backend | The receiver is pending. No real Vanadite login or switch has been verified. |
+| 🟡 | Vanadite backend | Modern Forwarding v1 works with the Vanadite receiver in velocity mode. A Rust client joined and switched between two local Vanadite instances. The backend refused a direct login. Real-client coverage is limited to one backend. |
 | 🟢 | Offline TCP routing and transfer scenario | Two fake backends, forced host, different compression thresholds, command switch, configuration acknowledgements, synthetic registries, tags, world login and chunk data, keep-alive, kick and TCP close. |
 | 🟡 | World and UI transitions | Packet-level cleanup tests cover player list, teams, objectives, bossbars and titles. Real rendering, bundles, secure chat continuity and mid-configuration failures require client testing. |
 | 🟢 | Commands and grants in the simulator | Tested command selection, administrative actions, selectors, permission checks, wildcard boundaries, root-first tree merge and suggestions. |
+| 🟡 | Server selection in chat | `/server` lists destinations in plain text and `/server <name>` requests a switch. Clickable destinations, styling and a visual indication of the active server are pending. |
 | 🔴 | Nonstandard command trees | Trees without the expected first root and final zero index are forwarded unchanged. Proxy completions may be absent. Avoid backend command names that collide with reserved proxy names. |
 | 🟢 | Local status and backend passthrough | TCP JSON and ping/pong tests. The optimized Windows executable also returned the expected MOTD, count and full PNG data URL in a manual loopback check. |
 | 🟢 | Admission checks | PROXY v1/v2 header fixtures, untrusted peer rejection, IP quotas, login timeout and invalid key rejection. |

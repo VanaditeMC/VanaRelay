@@ -2,7 +2,8 @@
 
 ## Protocol and interoperability
 
-- Run the existing TCP scenarios against two Vanadite instances after the forwarding receiver lands. Check direct-connection rejection, mismatched secrets, forwarded profile properties and backend kicks.
+- Automate the manual two-Vanadite routing checks, including direct-connection rejection, mismatched secrets, forwarded profile properties and backend kicks.
+- Add a formatted, clickable `/server` list with an active server indicator and tests for permissions and destination validation.
 - Validate a real authenticated client against Mojang, including skins, secure chat, world changes, resource packs, scoreboards and command completion.
 - Exercise nonstandard command roots, duplicate command names, large registries, stalled configuration and concurrent transfers. Expand coverage for bundle boundaries and signed chat state across servers.
 

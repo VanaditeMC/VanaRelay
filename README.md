@@ -2,7 +2,7 @@
 
 VanaRelay is an independent Rust proxy for Minecraft Java Edition **26.4 (protocol 778)**. It terminates the client login and connects to private backends using Velocity Modern Forwarding v1. The proxy runs as one native executable. There is no telemetry, plugin runtime or JVM requirement at runtime.
 
-**Development status.** There are no published releases. The network tests use a simulated client and two small TCP backends. The Vanadite receiver and an authenticated retail client session still need end-to-end testing. Read [Compatibility](COMPATIBILITY.md) before deploying.
+**Development status.** There are no published releases. The network tests use a simulated client and two small TCP backends. Local checks also cover Vanadite backends and a Fabric 26.4 login. Read [Compatibility](COMPATIBILITY.md) before deploying.
 
 ## Build and run
 
